@@ -83,12 +83,12 @@ Chaque entrée du catalogue expose **deux** façons de désigner le modèle. La 
 > ⚠️ **Ni l'`id` ni les alias ne sont garantis.** Les deux ont déjà changé sans préavis :
 > - **Alias** : en juillet 2026, `deepseek-ai/DeepSeek-V4-Flash` est devenu `deepseek-ai/DeepSeek-V4-Flash-0731` et `Qwen/Qwen3.6-27B` a disparu. Les intégrations qui les avaient codés en dur sont tombées en `404 {"detail":"Model not found."}`.
 > - **`id`** : entre septembre et novembre 2026, `deepseek-v4-flash` est devenu `deepseek-v4-flash-0731`, `mistral-medium-2508` est devenu `mistral-medium-3-5` et `openai/gpt-oss-120b` est devenu `gpt-oss-120b`. L'ancien `id` est resté en alias et répond toujours (testé le 2026-11-19). Mais `qwen3-coder-30b-A3b-instruct` est devenu `qwen3-coder-30b-a3b-instruct` (casse seule) **sans alias** : l'ancien nom renvoie `404`.
-> - **1er décembre 2026 : retrait de 4 modèles.** `qwen3-coder-30b-a3b-instruct` (code), `mistral-small-3-2-24b-instruct-2506` (généraliste), `qwen3-vl-embedding-8b` (embeddings multimodaux) et `lightonocr-2-1b` (OCR) : leurs noms complets ne répondent plus. Les alias de rôle basculent vers leurs remplaçants : `openweight-code` → `deepseek-v4-flash-0731` (provisoire), `openweight-medium` → `gemma-4-31b-it`, `openweight-ocr` → `lightonocr-3-4b`.
+> - **1er décembre 2026 (annoncé à l'avance) : retrait de 3 modèles, mise à niveau d'un 4e.** `qwen3-coder-30b-a3b-instruct`, `mistral-small-3-2-24b-instruct-2506` et `qwen3-vl-embedding-8b` renvoient `404 {"detail":"Model <nom> not found."}` (testé le 2026-12-02). `lightonocr-2-1b` répond toujours : c'est devenu un alias de `lightonocr-3-4b`, donc le même nom sert un autre modèle. Les alias de rôle ont suivi : `openweight-code` → `deepseek-v4-flash-0731` (provisoire), `openweight-medium` → `gemma-4-31b-it`, `openweight-ocr` → `lightonocr-3-4b`. Pendant la bascule, `openweight-code` et `openweight-medium` ont renvoyé `404` quelques heures (observé le 2026-12-01 vers 16 h 45) : prévoir un repli ou une alerte sur ce cas.
 
 Règle à suivre :
 - **Ne pas coder un nom de modèle en dur** dans un produit. Le mettre en configuration, puis le **résoudre au démarrage** via `GET /v1/models` : accepter le nom s'il figure dans `id` ou dans `aliases`, et échouer tôt avec un message clair sinon.
 - Envoyer l'`id` renvoyé par cette résolution, pas le nom configuré.
-- Les alias de **rôle** (`openweight-large`, `openweight-code`, `openweight-small`, `openweight-medium`, `openweight-ocr`, `openweight-embeddings`…) sont la cible la plus stable observée : ils suivent le rôle quand le modèle derrière change. Ils sont réservés aux modèles ouverts (les modèles propriétaires n'en ont pas) et changer de modèle sous un rôle change le comportement : à suivre dans les notes de version. Un alias de rôle peut aussi être **provisoire** : c'est le cas d'`openweight-code`, qui pointe sur DeepSeek V4 Flash en attendant un modèle de code plus léger et sera retiré après préavis.
+- Les alias de **rôle** (`openweight-large`, `openweight-medium`, `openweight-small`, `openweight-code`, `openweight-ocr`, `openweight-embeddings`, `openweight-rerank`, `openweight-audio`) sont la cible la plus stable observée : ils suivent le rôle quand le modèle derrière change. Ils sont réservés aux modèles ouverts (les modèles propriétaires n'en ont pas) et changer de modèle sous un rôle change le comportement : à suivre dans les notes de version. Un alias de rôle peut aussi être **provisoire** : c'est le cas d'`openweight-code`, qui pointe sur DeepSeek V4 Flash en attendant un modèle de code plus léger et sera retiré après préavis.
 
 ```bash
 # Le bon réflexe : récupérer les id, filtrés par type
@@ -116,15 +116,15 @@ MODEL = resolve_model(os.environ.get("ALBERT_MODEL", "openweight-large"))
 
 ### Instantané du catalogue
 
-Établi d'après l'annonce Albert API du 1er décembre 2026, à confirmer via `GET /v1/models`.
+Relevé en live le **2026-12-02** après la bascule du 1er décembre (`GET /v1/models`), **à revérifier via `GET /v1/models`** : le catalogue évolue et cette table sera périmée.
 
 | `type` | Usage | `id` canoniques | Alias de rôle |
 |--------|-------|-----------------|---------------|
-| `text-generation` | Chat / complétion, y compris vision (pas de type dédié depuis la 0.9.1) | `deepseek-v4-flash-0731`, `mistral-medium-3-5`, `gemma-4-31b-it`, `ministral-3-8b-instruct-2512`, `gpt-oss-120b`, `lightonocr-3-4b` | `openweight-code` → `deepseek-v4-flash-0731` (provisoire) ; `openweight-medium` → `gemma-4-31b-it` ; `openweight-ocr` → `lightonocr-3-4b` |
+| `text-generation` | Chat / complétion, y compris vision (pas de type dédié depuis la 0.9.1) | `deepseek-v4-flash-0731`, `mistral-medium-3-5`, `gemma-4-31b-it`, `ministral-3-8b-instruct-2512`, `gpt-oss-120b`, `lightonocr-3-4b` | `openweight-code` → `deepseek-v4-flash-0731` (provisoire) ; `openweight-medium` → `gemma-4-31b-it` ; `openweight-ocr` → `lightonocr-3-4b` ; `openweight-large` → `gpt-oss-120b` ; `openweight-small` → `ministral-3-8b-instruct-2512` |
 | `text-embeddings-inference` | Embeddings | `bge-m3` | `openweight-embeddings` → `bge-m3` |
-| `text-classification` | Rerank | `bge-reranker-v2-m3` | |
-| `automatic-speech-recognition` | Transcription audio | `whisper-large-v3` | |
-| `image-to-text` | OCR | `mistral-ocr-2512` — passe à **Mistral OCR 4** au 04/12/2026 (partenaires uniquement) ; l'`id` peut changer, à résoudre au démarrage | |
+| `text-classification` | Rerank | `bge-reranker-v2-m3` | `openweight-rerank` → `bge-reranker-v2-m3` |
+| `automatic-speech-recognition` | Transcription audio | `whisper-large-v3` | `openweight-audio` → `whisper-large-v3` |
+| `image-to-text` | OCR | `mistral-ocr-2512` ; passe à **Mistral OCR 4** au 04/12/2026 (partenaires uniquement) ; l'`id` peut changer, à résoudre au démarrage | |
 
 - **DeepSeek** (`openweight-code`) : modèle extra-européen susceptible de censurer certaines réponses, à réserver à la génération de code. L'accès est destiné à être restreint aux administrations partenaires.
 - **Embeddings** : `qwen3-vl-embedding-8b` est retiré sans remplaçant. Passer à `bge-m3` / `openweight-embeddings` impose de réindexer (1024 dimensions contre 4096) : ne jamais mélanger des vecteurs des deux modèles dans une même collection.
